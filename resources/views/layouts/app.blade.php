@@ -178,12 +178,6 @@
             </div>
 
             <div class="d-flex align-items-center gap-3">
-
-                <div class="position-relative">
-                    <i class="bi bi-bell fs-5 text-muted"></i>
-                    <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle"></span>
-                </div>
-
                 <div class="dropdown">
                     <img src="{{ auth()->user()->photo_url }}"
                     class="rounded-circle navbar-avatar"
@@ -290,6 +284,7 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 @if(session('success'))
@@ -484,6 +479,138 @@ function showToast(message) {
     setTimeout(() => {
         toast.remove();
     }, 2000);
+}
+</script>
+
+<script>
+
+document.addEventListener("DOMContentLoaded", function(){
+
+let searchInput = document.querySelector(".live-search");
+let filter = document.querySelector(".live-filter");
+
+function loadData(){
+
+let url = searchInput.dataset.url;
+
+let search = searchInput.value;
+let company = filter ? filter.value : "";
+
+fetch(`${url}?search=${search}&company_id=${company}`,{
+headers:{
+'X-Requested-With':'XMLHttpRequest'
+}
+})
+.then(res => res.text())
+.then(data => {
+document.getElementById("table-data").innerHTML = data;
+});
+
+}
+
+if(searchInput){
+searchInput.addEventListener("keyup", loadData);
+}
+
+if(filter){
+filter.addEventListener("change", loadData);
+}
+
+});
+
+</script>
+
+<script>
+
+document.addEventListener("DOMContentLoaded", function(){
+
+let searchInput = document.querySelector(".live-search");
+let filter = document.querySelector(".live-filter");
+
+function loadData(){
+
+let url = searchInput.dataset.url;
+
+let search = searchInput.value;
+let company = filter ? filter.value : "";
+
+fetch(`${url}?search=${search}&company_id=${company}`,{
+headers:{
+'X-Requested-With':'XMLHttpRequest'
+}
+})
+.then(res => res.text())
+.then(data => {
+document.getElementById("table-data").innerHTML = data;
+});
+
+}
+
+if(searchInput){
+searchInput.addEventListener("keyup", loadData);
+}
+
+if(filter){
+filter.addEventListener("change", loadData);
+}
+
+});
+
+</script>
+
+<script>
+
+document.querySelector('.live-search').addEventListener('keyup', function(){
+
+    let keyword = this.value
+    let url = this.dataset.url
+
+    fetch(url + "?search=" + keyword,{
+        headers:{
+            "X-Requested-With":"XMLHttpRequest"
+        }
+    })
+    .then(res => res.text())
+    .then(data => {
+        document.getElementById("table-data").innerHTML = data
+    })
+
+})
+
+</script>
+
+<script>
+
+function confirmSelesai(){
+
+    return Swal.fire({
+        title: 'Selesaikan pekerjaan?',
+        text: "Task ini akan diselesaikan",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Ya, Selesaikan',
+        cancelButtonText: 'Batal',
+        confirmButtonColor: '#28a745'
+    }).then((result) => {
+
+        if(result.isConfirmed){
+            return true;
+        }
+
+        return false;
+
+    });
+
+}
+
+</script>
+
+<script>
+document.getElementById('foto').onchange = function(evt){
+    const [file] = this.files
+    if(file){
+        document.getElementById('preview').src = URL.createObjectURL(file)
+    }
 }
 </script>
 

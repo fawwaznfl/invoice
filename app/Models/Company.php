@@ -11,12 +11,18 @@ class Company extends Model
         'alamat',
         'telepon',
         'email',
-        'website'
+        'website',
+        'logo'
     ];
 
     public function divisis()
     {
         return $this->hasMany(Divisi::class);
+    }
+    
+    public function jasaKirims()
+    {
+        return $this->hasMany(JasaKirim::class);
     }
 }
 

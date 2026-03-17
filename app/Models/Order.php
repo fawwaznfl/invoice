@@ -18,6 +18,11 @@ class Order extends Model
         'jasa_kirim',
         'sub_total',
         'nama_status',
+        'note_id',
+        'bukti_transfer',
+        'foto_pengiriman',
+        'foto_penerimaan'
+
     ];
 
     public function items()
@@ -38,5 +43,10 @@ class Order extends Model
     public function divisi()
     {
         return $this->belongsTo(Divisi::class);
+    }
+
+    public function note()
+    {
+        return $this->belongsTo(\App\Models\Note::class);
     }
 }

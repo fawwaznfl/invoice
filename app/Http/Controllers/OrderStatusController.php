@@ -4,28 +4,52 @@ namespace App\Http\Controllers;
 
 use App\Models\OrderStatus;
 use App\Models\Company;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Models\OrderStatusStep;
 
 class OrderStatusController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $user = Auth::user();
 
-        if ($user->dashboard_type === 'superadmin') {
-            $statuses = OrderStatus::with('company')->latest()->get();
-            $canCreate = true; // superadmin selalu boleh
-        } else {
-            $statuses = OrderStatus::where('company_id', $user->company_id)
-                        ->latest()
-                        ->get();
+        $query = OrderStatus::with('company');
 
-            // admin hanya boleh create jika belum ada status
-            $canCreate = $statuses->count() == 0;
+        if ($user->dashboard_type !== 'superadmin') {
+            $query->where('company_id', $user->company_id);
         }
 
-        return view('order_status.index', compact('statuses', 'canCreate'));
+        if ($request->search) {
+            $query->whereHas('company', function($q) use ($request){
+                $q->where('nama', 'like', '%' . $request->search . '%');
+            });
+        }
+
+        if ($request->company_id) {
+            $query->where('company_id', $request->company_id);
+        }
+
+        $statuses = $query->latest()->paginate(10);
+
+        if ($user->dashboard_type === 'superadmin') {
+            $canCreate = true;
+        } else {
+            $canCreate = OrderStatus::where('company_id',$user->company_id)->count() == 0;
+        }
+
+        $companies = Company::latest()->get();
+
+        if ($request->ajax()) {
+            return view('order_status.partials.table', compact('statuses'))->render();
+        }
+
+        return view('order_status.index', compact(
+            'statuses',
+            'companies',
+            'canCreate'
+        ));
     }
 
     public function create()
@@ -43,45 +67,28 @@ class OrderStatusController extends Controller
 
     public function store(Request $request)
     {
-        $user = Auth::user();
-
         $request->validate([
-            'company_id' => 'required|exists:companies,id',
-            'progres_pertama' => 'required|string|max:255',
-            'progres_kedua' => 'nullable|string|max:255',
-            'progres_ketiga' => 'nullable|string|max:255',
-            'progres_keempat' => 'nullable|string|max:255',
-            'progres_kelima' => 'nullable|string|max:255',
-            'progres_keenam' => 'nullable|string|max:255',
-            'progres_ketujuh' => 'nullable|string|max:255',
-            'progres_kedelapan' => 'nullable|string|max:255',
-            'progres_kesembilan' => 'nullable|string|max:255',
-            'progres_kesepuluh' => 'nullable|string|max:255',
+            'company_id' => 'required',
+            'progress' => 'required|array',
+            'progress.*' => 'required|string'
         ]);
 
-        // 🔒 Proteksi: Admin tidak boleh isi company lain
-        if ($user->dashboard_type !== 'superadmin') {
-            $request->merge([
-                'company_id' => $user->company_id
+        $status = OrderStatus::create([
+            'company_id' => $request->company_id
+        ]);
+
+        foreach ($request->progress as $index => $progress) {
+
+            OrderStatusStep::create([
+                'order_status_id' => $status->id,
+                'nama_progres' => $progress,
+                'urutan' => $index + 1
             ]);
+
         }
 
-        OrderStatus::create($request->only([
-            'company_id',
-            'progres_pertama',
-            'progres_kedua',
-            'progres_ketiga',
-            'progres_keempat',
-            'progres_kelima',
-            'progres_keenam',
-            'progres_ketujuh',
-            'progres_kedelapan',
-            'progres_kesembilan',
-            'progres_kesepuluh',
-        ]));
-
         return redirect()->route('order-status.index')
-            ->with('success', 'Order Status berhasil ditambahkan');
+            ->with('success','Order status berhasil ditambahkan');
     }
 
     public function edit(OrderStatus $order_status)
@@ -99,7 +106,13 @@ class OrderStatusController extends Controller
             $companies = Company::where('id', $user->company_id)->get();
         }
 
-        return view('order_status.edit', compact('order_status', 'companies'));
+        $steps = $order_status->steps()->orderBy('urutan')->get();
+
+        return view('order_status.edit', compact(
+            'order_status',
+            'companies',
+            'steps'
+        ));
     }
 
     public function update(Request $request, OrderStatus $order_status)
@@ -108,16 +121,8 @@ class OrderStatusController extends Controller
 
         $request->validate([
             'company_id' => 'required|exists:companies,id',
-            'progres_pertama' => 'required|string|max:255',
-            'progres_kedua' => 'nullable|string|max:255',
-            'progres_ketiga' => 'nullable|string|max:255',
-            'progres_keempat' => 'nullable|string|max:255',
-            'progres_kelima' => 'nullable|string|max:255',
-            'progres_keenam' => 'nullable|string|max:255',
-            'progres_ketujuh' => 'nullable|string|max:255',
-            'progres_kedelapan' => 'nullable|string|max:255',
-            'progres_kesembilan' => 'nullable|string|max:255',
-            'progres_kesepuluh' => 'nullable|string|max:255',
+            'progress' => 'required|array|min:1',
+            'progress.*' => 'required|string|max:255',
         ]);
 
         if ($user->dashboard_type !== 'superadmin') {
@@ -126,21 +131,25 @@ class OrderStatusController extends Controller
             ]);
         }
 
-        $order_status->update($request->only([
-            'company_id',
-            'progres_pertama',
-            'progres_kedua',
-            'progres_ketiga',
-            'progres_keempat',
-            'progres_kelima',
-            'progres_keenam',
-            'progres_ketujuh',
-            'progres_kedelapan',
-            'progres_kesembilan',
-            'progres_kesepuluh',
-        ]));
+        $order_status->update([
+            'company_id' => $request->company_id
+        ]);
+
+        // hapus progress lama
+        $order_status->steps()->delete();
+
+        // insert ulang
+        foreach ($request->progress as $index => $progress) {
+
+            OrderStatusStep::create([
+                'order_status_id' => $order_status->id,
+                'nama_progres' => $progress,
+                'urutan' => $index + 1
+            ]);
+
+        }
 
         return redirect()->route('order-status.index')
-            ->with('success', 'Order Status berhasil diperbarui');
+            ->with('success','Status berhasil diupdate');
     }
 }

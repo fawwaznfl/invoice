@@ -16,6 +16,10 @@ return new class extends Migration
                   ->constrained()
                   ->onDelete('cascade');
 
+            $table->foreignId('divisi_id')
+                  ->constrained('divisis')
+                  ->onDelete('cascade');
+
             // Data Pembeli
             $table->string('nama_pembeli');
             $table->text('alamat');

@@ -26,7 +26,7 @@
                 <div class="mb-3">
                     <label class="form-label fw-semibold">Perusahaan</label>
                     <select name="company_id" class="form-select">
-                        <option value="">-- Pilih Perusahaan --</option>
+                        <option value="">Pilih Perusahaan</option>
                         @foreach($companies as $company)
                             <option value="{{ $company->id }}">
                                 {{ $company->nama }}

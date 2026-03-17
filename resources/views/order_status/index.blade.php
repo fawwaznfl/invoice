@@ -34,66 +34,20 @@
                 </div>
             @else
 
-            <div class="table-responsive">
-                <table class="table align-middle">
-                    <thead>
-                        <tr>
-                            <th width="5%">No</th>
-                            <th width="20%">Perusahaan</th>
-                            <th>Daftar Progres</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($statuses as $status)
-                        <tr>
-                            <td class="text-muted">
-                                {{ $loop->iteration }}
-                            </td>
-
-                            <td class="fw-semibold">
-                                {{ $status->company->nama ?? '-' }}
-                            </td>
-
-                            <td>
-                                <div class="d-flex flex-wrap gap-2">
-
-                                    @for($i = 1; $i <= 10; $i++)
-                                        @php
-                                            $field = [
-                                                1 => 'progres_pertama',
-                                                2 => 'progres_kedua',
-                                                3 => 'progres_ketiga',
-                                                4 => 'progres_keempat',
-                                                5 => 'progres_kelima',
-                                                6 => 'progres_keenam',
-                                                7 => 'progres_ketujuh',
-                                                8 => 'progres_kedelapan',
-                                                9 => 'progres_kesembilan',
-                                                10 => 'progres_kesepuluh'
-                                            ][$i];
-                                        @endphp
-
-                                        @if(!empty($status->$field))
-                                            <span class="badge bg-light text-dark border px-3 py-2">
-                                                {{ $i }}. {{ $status->$field }}
-                                            </span>
-                                        @endif
-                                    @endfor
-
-                                </div>
-                            </td>
-                            
-                            <td>
-                                <a href="{{ route('order-status.edit', $status->id) }}"
-                                class="btn btn-sm btn-warning rounded-pill px-2">
-                                    <i class="bi bi-pencil-square"></i>
-                                </a>
-                            </td>
-                        </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+            {{-- SEARCH --}}
+            <div class="row mb-4 g-2">
+                <div class="col-12 col-md-4">
+                    <input type="text"
+                        class="form-control live-search"
+                        data-url="{{ route('order-status.index') }}"
+                        placeholder="Cari perusahaan...">
+                </div>
             </div>
+
+            <div id="table-data">
+                @include('order_status.partials.table')
+            </div>
+          </div>
 
             @endif
 

@@ -25,4 +25,9 @@ class OrderStatus extends Model
     {
         return $this->belongsTo(Company::class);
     }
+
+    public function steps()
+    {
+        return $this->hasMany(OrderStatusStep::class)->orderBy('urutan');
+    }
 }

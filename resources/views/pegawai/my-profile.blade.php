@@ -5,7 +5,7 @@
 
     <!-- Page Header -->
     <div class="bg-white rounded-4 shadow-sm p-4 mb-4">
-        <h4 class="fw-bold mb-0">My Profile</h4>
+        <h4 class="fw-bold mb-0">Company Profile</h4>
     </div>
 
     <div class="card border-0 shadow-sm rounded-4">

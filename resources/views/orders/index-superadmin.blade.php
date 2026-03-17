@@ -32,88 +32,16 @@
                 </div>
             @else
 
-            <div class="table-responsive">
-                <table class="table align-middle">
-                    <thead>
-                        <tr>
-                            <th width="5%">No</th>
-                            <th>No Pesanan</th>
-                            <th>Perusahaan</th>
-                            <th>Pembeli</th>
-                            <th>Total</th>
-                            <th>Status</th>
-                            <th>Tanggal</th>
-                            <th width="20%">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($orders as $order)
-                        <tr>
+            {{-- SEARCH --}}
+            <div class="col-12 col-md-4">
+                <input type="text"
+                    class="form-control live-search"
+                    data-url="{{ route('orders.index') }}"
+                    placeholder="Cari no pesanan / pembeli...">
+            </div>
 
-                            <td>{{ $loop->iteration }}</td>
-
-                            <td class="fw-semibold">
-                                {{ $order->no_pesanan }}
-                            </td>
-
-                            <td>
-                                {{ $order->company->nama ?? '-' }}
-                            </td>
-
-                            <td>
-                                {{ $order->nama_pembeli }}
-                            </td>
-
-                            <td class="fw-bold text-success">
-                                Rp {{ number_format($order->sub_total, 0, ',', '.') }}
-                            </td>
-
-                            <td>
-                                <span class="badge bg-primary">
-                                    {{ $order->nama_status }}
-                                </span>
-                            </td>
-
-                            <td>
-                                {{ \Carbon\Carbon::parse($order->tanggal_transaksi)->format('d M Y') }}
-                            </td>
-
-                            <td>
-                                <div class="d-flex gap-2">
-
-                                    {{-- Detail --}}
-                                    <a href="{{ route('orders.show', $order->id) }}"
-                                    class="btn btn-sm btn-outline-dark">
-                                    Detail
-                                    </a>
-
-                                    {{-- Link Tracking --}}
-                                    <div class="input-group input-group-sm" style="max-width: 170px;">
-
-                                        <div class="form-control bg-light"
-                                            style="cursor:pointer;"
-                                            onclick="copyTracking('{{ route('orders.public', $order->no_pesanan) }}')">
-                                            Link Tracking
-                                        </div>
-                                        <button class="btn btn-outline-primary"
-                                                type="button"
-                                                onclick="copyTracking('{{ route('orders.public', $order->no_pesanan) }}')">
-                                            <i class="bi bi-clipboard"></i>
-                                        </button>
-                                    </div>
-
-                                    <a href="{{ route('orders.invoice', $order->id) }}"
-                                        class="btn btn-sm btn-success">
-                                        Invoice
-                                    </a>
-
-                                </div>
-                            </td>
-
-                        </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+            <div id="table-data">
+                @include('orders.partials.table')
             </div>
 
             @endif

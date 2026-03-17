@@ -22,7 +22,8 @@
             <h6 class="fw-semibold mb-4">Form Edit Company</h6>
 
             <form method="POST" 
-                  action="{{ route('companies.update', $company->id) }}">
+                action="{{ route('companies.update', $company->id) }}"
+                enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
 
@@ -64,6 +65,29 @@
                            name="website"
                            value="{{ old('website', $company->website) }}"
                            class="form-control">
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Logo Perusahaan</label>
+
+                    {{-- LOGO LAMA --}}
+                    @if($company->logo)
+                        <div class="mb-3">
+                            <img src="{{ asset('storage/'.$company->logo) }}"
+                                width="80"
+                                class="rounded shadow-sm"
+                                style="object-fit:cover;">
+                        </div>
+                    @endif
+
+                    {{-- INPUT LOGO BARU --}}
+                    <input type="file"
+                        name="logo"
+                        class="form-control">
+
+                    <small class="text-muted">
+                        Kosongkan jika tidak ingin mengganti logo
+                    </small>
                 </div>
 
                 <div class="text-end">

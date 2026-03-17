@@ -13,6 +13,7 @@ class OrderItem extends Model
         'harga',
         'qty',
         'subtotal',
+        'catatan_produk',
     ];
 
     public function order()

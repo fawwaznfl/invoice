@@ -31,7 +31,7 @@
     <div class="card shadow-sm rounded-4 border-0">
         <div class="card-body p-4">
 
-            <form action="{{ route('orders.store') }}" method="POST">
+            <form action="{{ route('orders.store') }}" method="POST" enctype="multipart/form-data">
                 @csrf
 
                 {{-- COMPANY --}}
@@ -77,6 +77,14 @@
                     </select>
                 </div>
 
+                {{-- NOTE --}}
+                <div class="mb-4">
+                    <label class="fw-semibold">Note</label>
+                    <select name="note_id" id="note" class="form-select">
+                        <option value="">-- Pilih Note --</option>
+                    </select>
+                </div>
+
                 {{-- DATA PEMBELI --}}
                 <h5 class="fw-bold mb-3">Data Pembeli</h5>
                 <div class="row g-3 mb-3">
@@ -100,7 +108,7 @@
 
                     <div class="col-md-6">
                         <label class="fw-semibold">Metode Pembayaran</label>
-                        <select name="metode_pembayaran" class="form-select">
+                        <select name="metode_pembayaran" id="metodePembayaran" class="form-select">
                             <option value="">-- Pilih Metode --</option>
                             <option value="qris">QRIS</option>
                             <option value="tf">Transfer</option>
@@ -108,10 +116,17 @@
                         </select>
                     </div>
 
+                    <div class="col-md-6" id="buktiTransferField" style="display:none;">
+                        <label class="fw-semibold">Bukti Transfer</label>
+                        <input type="file" name="bukti_transfer" class="form-control">
+                        <small class="text-muted">Upload jika pembayaran via QRIS atau Transfer</small>
+                    </div>
+
                     <div class="col-md-6">
                         <label class="fw-semibold">Jasa Kirim</label>
-                        <input type="text" name="jasa_kirim"
-                            class="form-control">
+                        <select name="jasa_kirim" id="jasa_kirim" class="form-select">
+                            <option value="">-- Pilih Jasa Kirim --</option>
+                        </select>
                     </div>
 
                     <div class="col-md-6">
@@ -223,6 +238,32 @@ document.getElementById('company').addEventListener('change', function() {
         });
     });
 
+    // JASA KIRIM
+    fetch('/get-jasa-kirim/' + companyId)
+    .then(res => res.json())
+    .then(data => {
+        let jasaSelect = document.getElementById('jasa_kirim');
+        jasaSelect.innerHTML = '<option value="">-- Pilih Jasa Kirim --</option>';
+
+        data.forEach(jasa => {
+            jasaSelect.innerHTML += `<option value="${jasa.nama_jasa_kirim}">${jasa.nama_jasa_kirim}</option>`;
+        });
+    });
+
+    // NOTES
+    fetch('/get-notes/' + companyId)
+    .then(res => res.json())
+    .then(data => {
+        let noteSelect = document.getElementById('note');
+        noteSelect.innerHTML = '<option value="">-- Pilih Note --</option>';
+
+        data.forEach(note => {
+            noteSelect.innerHTML += `<option value="${note.id}">
+                ${note.category_note}
+            </option>`;
+        });
+    });
+
 });
 
 document.getElementById('addProduct').addEventListener('click', function() {
@@ -234,8 +275,15 @@ document.getElementById('addProduct').addEventListener('click', function() {
         <div class="row g-3">
 
             <div class="col-md-4">
-                <input type="text" name="products[${productIndex}][nama_produk]" 
-                       class="form-control" placeholder="Nama Produk" required>
+                <input type="text" 
+                    name="products[${productIndex}][nama_produk]" 
+                    class="form-control mb-2" 
+                    placeholder="Nama Produk" required>
+
+                <input type="text" 
+                    name="products[${productIndex}][catatan_produk]" 
+                    class="form-control" 
+                    placeholder="Catatan Produk (optional)">
             </div>
 
             <div class="col-md-2">
@@ -311,6 +359,21 @@ function updateGrandTotal() {
 function formatRupiah(angka) {
     return 'Rp ' + new Intl.NumberFormat('id-ID').format(angka);
 }
+
+const metode = document.getElementById('metodePembayaran');
+const buktiField = document.getElementById('buktiTransferField');
+
+metode.addEventListener('change', function() {
+
+    if (this.value === 'tf' || this.value === 'qris') {
+        buktiField.style.display = 'block';
+    } else {
+        buktiField.style.display = 'none';
+    }
+
+});
+
 </script>
+
 
 @endsection

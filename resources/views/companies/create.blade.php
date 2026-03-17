@@ -20,7 +20,7 @@
         <div class="card-body p-4">
 
             <h6 class="fw-semibold mb-4">Form Tambah Company</h6>
-            <form method="POST" action="{{ route('companies.store') }}">
+            <form method="POST" action="{{ route('companies.store') }}" enctype="multipart/form-data">
                 @csrf
 
                 <div class="mb-3">
@@ -61,6 +61,18 @@
                         name="website"
                         class="form-control"
                         placeholder="Website perusahaan">
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Logo Perusahaan</label>
+
+                    <input type="file"
+                        name="logo"
+                        class="form-control">
+
+                    <small class="text-muted">
+                        Format: jpg, png, jpeg
+                    </small>
                 </div>
 
                 <div class="text-end">

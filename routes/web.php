@@ -3,13 +3,16 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CompanyController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DivisiController;
+use App\Http\Controllers\JasaKirimController;
 use App\Http\Controllers\OrdersController;
 use App\Http\Controllers\OrderStatusController;
 use App\Http\Controllers\PegawaiController;
 use App\Http\Controllers\ProfileController;
 use App\Models\Divisi;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\NoteController;
 
 Route::get('/track/{no_pesanan}', 
     [OrdersController::class, 'publicDetail'])
@@ -32,13 +35,11 @@ Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 Route::middleware(['auth'])->group(function () {
 
-    Route::get('/', function () {
-        return view('dashboard');
-    })->name('dashboard');
+Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
-    Route::resource('companies', CompanyController::class);
-    Route::resource('divisi', DivisiController::class);
-    Route::resource('pegawai', PegawaiController::class);
+Route::resource('companies', CompanyController::class);
+Route::resource('divisi', DivisiController::class);
+Route::resource('pegawai', PegawaiController::class);
 
 });
 
@@ -60,5 +61,38 @@ Route::get('/get-status/{company}',
 Route::post('/orders/{order}/next-status', [OrdersController::class, 'nextStatus'])
     ->name('orders.nextStatus');
 
-    Route::get('/orders/{order}/invoice', [OrdersController::class, 'invoice'])
+Route::get('/orders/{order}/invoice', [OrdersController::class, 'invoice'])
     ->name('orders.invoice');
+
+
+Route::get('/invoices', [OrdersController::class, 'invoiceIndex'])
+    ->name('orders.invoice.index');
+
+Route::get('/company-profile', [CompanyController::class, 'profile'])
+    ->name('company.profile');
+
+Route::put('/company-profile/update', [CompanyController::class, 'updateProfile'])
+    ->name('company.profile.update');
+
+Route::resource('jasa-kirim', JasaKirimController::class);
+
+Route::get('/get-jasa-kirim/{companyId}', [OrdersController::class, 'getJasaKirim']);
+
+Route::delete('/orders/{order}', [OrdersController::class,'destroy'])
+    ->name('orders.destroy');
+
+Route::get('/orders/{order}/kirim', [OrdersController::class,'kirim'])->name('orders.kirim');
+Route::post('/orders/{order}/kirim', [OrdersController::class,'storeKirim']);
+
+Route::get('/orders/{order}/selesaikan', [OrdersController::class,'selesaikan'])->name('orders.selesaikan');
+Route::post('/orders/{order}/selesaikan', [OrdersController::class,'storeSelesaikan']);
+
+Route::resource('notes', NoteController::class);
+
+Route::get('/get-notes/{company}', function ($companyId) {
+
+    return \App\Models\Note::where('company_id', $companyId)
+        ->select('id','category_note')
+        ->get();
+
+});

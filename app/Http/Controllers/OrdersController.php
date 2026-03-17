@@ -13,67 +13,89 @@ use Illuminate\Support\Facades\DB;
 
 class OrdersController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $user = Auth::user();
 
-        if ($user->dashboard_type === 'superadmin') {
+        /* PEGAWAI */
+
+        if ($user->dashboard_type === 'pegawai') {
+
+            $statusConfig = OrderStatus::with('steps')
+                        ->where('company_id', $user->company_id)
+                        ->first();
+
+            $statuses = $statusConfig
+                        ? $statusConfig->steps->pluck('nama_progres')
+                        : collect();
+
             $orders = Order::with('company')
-                        ->latest()
-                        ->get();
+                ->where('company_id', $user->company_id)
+                ->where('divisi_id', $user->divisi_id)
+                ->where('nama_status','!=','Selesai')
+                ->latest()
+                ->get();
 
-            $divisis = Divisi::all(); // <-- TAMBAHKAN INI
-
-            return view('orders.index-superadmin', compact('orders', 'divisis'));
-        } else {
-
-            // Ambil config status berdasarkan company
-            $statusConfig = OrderStatus::where('company_id', $user->company_id)->first();
-
-            if (!$statusConfig) {
-                return view('orders.index-admin', [
-                    'orders' => collect(),
-                    'statuses' => []
-                ]);
-            }
-
-            // Buat urutan status sesuai kolom progres
-            $statuses = collect([
-                $statusConfig->progres_pertama,
-                $statusConfig->progres_kedua,
-                $statusConfig->progres_ketiga,
-                $statusConfig->progres_keempat,
-                $statusConfig->progres_kelima,
-                $statusConfig->progres_keenam,
-                $statusConfig->progres_ketujuh,
-                $statusConfig->progres_kedelapan,
-                $statusConfig->progres_kesembilan,
-                $statusConfig->progres_kesepuluh,
-            ])->filter()->values();
-
-            // Ambil order company
-            $orders = Order::where('company_id', $user->company_id)
-                        ->latest()
-                        ->get();
-
-            // Ambil semua divisi berdasarkan company user
-            $divisis = Divisi::where('company_id', $user->company_id)->get();
-
-            // Group berdasarkan urutan status
-            $groupedOrders = [];
-
-            foreach ($statuses as $status) {
-                $groupedOrders[$status] = $orders
-                    ->where('nama_status', $status)
-                    ->values();
-            }
-
-            return view('orders.index-admin', [
-                'orders' => $groupedOrders,
-                'statuses' => $statuses,
-                'divisis' => $divisis
-            ]);
+            return view('orders.index-task-pegawai', compact('orders','statuses'));
         }
+
+        /* SUPERADMIN */
+
+        if ($user->dashboard_type === 'superadmin') {
+
+            $query = Order::with('company');
+
+            if ($request->search) {
+                $search = $request->search;
+
+                $query->where(function ($q) use ($search) {
+                    $q->where('no_pesanan','like',"%$search%")
+                    ->orWhere('nama_pembeli','like',"%$search%")
+                    ->orWhereHas('company', function($c) use ($search){
+                        $c->where('nama','like',"%$search%");
+                    });
+                });
+            }
+
+            $orders = $query->latest()->paginate(10);
+
+            if ($request->ajax()) {
+                return view('orders.partials.table', compact('orders'))->render();
+            }
+
+            $divisis = Divisi::all();
+
+            return view('orders.index-superadmin', compact('orders','divisis'));
+        }
+
+        /* ADMIN */
+        $statusConfig = OrderStatus::with('steps')
+                    ->where('company_id', $user->company_id)
+                    ->first();
+
+        $statuses = $statusConfig
+                    ? $statusConfig->steps->pluck('nama_progres')
+                    : collect();
+
+        $orders = Order::where('company_id', $user->company_id)
+                ->latest()
+                ->get();
+
+        $divisis = Divisi::where('company_id', $user->company_id)->get();
+
+        $groupedOrders = [];
+
+        foreach ($statuses as $status) {
+            $groupedOrders[$status] = $orders
+                ->where('nama_status', $status)
+                ->values();
+        }
+
+        return view('orders.index-admin', [
+            'orders' => $groupedOrders,
+            'statuses' => $statuses,
+            'divisis' => $divisis
+        ]);
     }
 
     public function create()
@@ -105,6 +127,12 @@ class OrdersController extends Controller
             ]);
         }
 
+        $bukti = null;
+
+        if ($request->hasFile('bukti_transfer')) {
+            $bukti = $request->file('bukti_transfer')->store('bukti_transfer','public');
+        }
+
         $request->validate([
             'company_id' => 'required',
             'nama_pembeli' => 'required',
@@ -119,7 +147,7 @@ class OrdersController extends Controller
             'products.*.qty' => 'required|numeric'
         ]);
 
-        DB::transaction(function () use ($request) {
+        DB::transaction(function () use ($request, $bukti) {
 
             $order = Order::create([
                 'company_id' => $request->company_id,
@@ -133,6 +161,8 @@ class OrdersController extends Controller
                 'jasa_kirim' => $request->jasa_kirim,
                 'sub_total' => $request->sub_total,
                 'nama_status' => $request->nama_status,
+                'note_id' => $request->note_id,
+                'bukti_transfer' => $bukti,
             ]);
 
             foreach ($request->products as $product) {
@@ -146,6 +176,7 @@ class OrdersController extends Controller
                     'harga' => $product['harga'],
                     'qty' => $product['qty'],
                     'subtotal' => $subtotal,
+                    'catatan_produk' => $product['catatan_produk'] ?? null,
                 ]);
             }
         });
@@ -154,25 +185,17 @@ class OrdersController extends Controller
                          ->with('success', 'Order berhasil dibuat!');
     }
 
-    // API ambil status sesuai company
     public function getStatus($companyId)
     {
-        $status = OrderStatus::where('company_id', $companyId)->first();
+        $status = OrderStatus::with('steps')
+                    ->where('company_id', $companyId)
+                    ->first();
 
-        if (!$status) return response()->json([]);
+        if (!$status) {
+            return response()->json([]);
+        }
 
-        $data = collect([
-            $status->progres_pertama,
-            $status->progres_kedua,
-            $status->progres_ketiga,
-            $status->progres_keempat,
-            $status->progres_kelima,
-            $status->progres_keenam,
-            $status->progres_ketujuh,
-            $status->progres_kedelapan,
-            $status->progres_kesembilan,
-            $status->progres_kesepuluh,
-        ])->filter()->values();
+        $data = $status->steps->pluck('nama_progres');
 
         return response()->json($data);
     }
@@ -208,18 +231,13 @@ class OrdersController extends Controller
             return back()->with('error', 'Status belum dikonfigurasi.');
         }
 
-        $statuses = collect([
-            $statusConfig->progres_pertama,
-            $statusConfig->progres_kedua,
-            $statusConfig->progres_ketiga,
-            $statusConfig->progres_keempat,
-            $statusConfig->progres_kelima,
-            $statusConfig->progres_keenam,
-            $statusConfig->progres_ketujuh,
-            $statusConfig->progres_kedelapan,
-            $statusConfig->progres_kesembilan,
-            $statusConfig->progres_kesepuluh,
-        ])->filter()->values();
+        $statusConfig = OrderStatus::with('steps')
+                        ->where('company_id', $order->company_id)
+                        ->first();
+
+        $statuses = $statusConfig
+                    ? $statusConfig->steps->pluck('nama_progres')
+                    : collect();
 
         $currentIndex = $statuses->search($order->nama_status);
 
@@ -229,10 +247,15 @@ class OrdersController extends Controller
 
         if ($currentIndex + 1 < $statuses->count()) {
 
-            $order->update([
+            $data = [
                 'nama_status' => $statuses[$currentIndex + 1],
-                'divisi_id' => $request->divisi_id 
-            ]);
+            ];
+
+            if ($request->filled('divisi_id')) {
+                $data['divisi_id'] = $request->divisi_id;
+            }
+
+            $order->update($data);
         }
 
         return back()->with('success', 'Status berhasil dilanjutkan.');
@@ -252,8 +275,109 @@ class OrdersController extends Controller
 
     public function invoice($id)
     {
-        $order = Order::with(['items','company'])->findOrFail($id);
+        $order = Order::with('items')->findOrFail($id);
 
-        return view('orders.invoice', compact('order'));
+        $company = Company::first(); 
+
+        return view('orders.invoice', compact('order','company'));
     }
+
+    public function invoiceIndex()
+    {
+        $user = Auth::user();
+
+        if ($user->dashboard_type === 'superadmin') {
+
+            $orders = Order::with('company')
+                        ->latest()
+                        ->get();
+
+        } else {
+
+            $orders = Order::with('company')
+                        ->where('company_id', $user->company_id)
+                        ->latest()
+                        ->get();
+        }
+
+        return view('orders.invoice-index', compact('orders'));
+    }
+
+    public function getJasaKirim($companyId)
+    {
+        $jasa = \App\Models\JasaKirim::where('company_id', $companyId)->get();
+
+        return response()->json($jasa);
+    }
+
+    public function destroy(Order $order)
+    {
+        $user = Auth::user();
+
+        // Security: admin hanya bisa hapus order company dia
+        if ($user->dashboard_type !== 'superadmin' && $order->company_id !== $user->company_id) {
+            abort(403);
+        }
+
+        DB::transaction(function () use ($order) {
+
+            // hapus item produk
+            $order->orderItems()->delete();
+
+            // hapus order
+            $order->delete();
+
+        });
+
+        return redirect()->back()
+            ->with('success','Order berhasil dihapus');
+    }
+
+    public function kirim(Order $order)
+    {
+        return view('orders.kirim', compact('order'));
+    }
+
+    public function storeKirim(Request $request, Order $order)
+    {
+        $request->validate([
+            'foto_pengiriman' => 'required|image|max:10240'
+        ]);
+
+        $path = $request->file('foto_pengiriman')
+                ->store('pengiriman','public');
+
+        $order->update([
+            'foto_pengiriman' => $path
+        ]);
+
+        return redirect()->route('orders.index')
+            ->with('success','Foto pengiriman berhasil diupload');
+    }
+
+    public function selesaikan(Order $order)
+    {
+        return view('orders.selesaikan', compact('order'));
+    }
+
+    public function storeSelesaikan(Request $request, Order $order)
+    {
+        $request->validate([
+            'foto_penerimaan' => 'required|image|max:10240'
+        ]);
+
+        $path = $request->file('foto_penerimaan')
+                ->store('penerimaan','public');
+
+        $order->update([
+            'foto_penerimaan' => $path
+        ]);
+
+        $this->nextStatus($request, $order);
+
+        return redirect()->route('orders.index')
+            ->with('success','Pesanan berhasil diselesaikan');
+
+    }
+
 }

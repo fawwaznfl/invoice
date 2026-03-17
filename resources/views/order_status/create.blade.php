@@ -38,16 +38,9 @@
                 <!-- Progress Container -->
                 <div id="progress-container">
 
-                    <!-- Progress 1 (WAJIB) -->
-                    <div class="progress-item mb-3">
-                        <label class="form-label fw-semibold">
-                            Progres Pertama
-                        </label>
-                        <input type="text"
-                               name="progres_pertama"
-                               class="form-control"
-                               placeholder="Contoh: Pesanan Dibuat"
-                               required>
+                    <div class="mb-3">
+                    <label class="form-label fw-semibold">Progres</label>
+                    <input type="text" name="progress[]" class="form-control" required>
                     </div>
 
                 </div>
@@ -76,49 +69,22 @@
 
 <!-- SCRIPT -->
 <script>
-    let progressCount = 1;
-    const maxProgress = 10;
 
-    const progressNames = [
-        '',
-        'progres_pertama',
-        'progres_kedua',
-        'progres_ketiga',
-        'progres_keempat',
-        'progres_kelima',
-        'progres_keenam',
-        'progres_ketujuh',
-        'progres_kedelapan',
-        'progres_kesembilan',
-        'progres_kesepuluh'
-    ];
+document.getElementById('addProgress').addEventListener('click', function(){
 
-    document.getElementById('addProgress').addEventListener('click', function () {
+    const container = document.getElementById('progress-container');
 
-        if (progressCount >= maxProgress) {
-            alert('Maksimal 10 progres');
-            return;
-        }
+    const div = document.createElement('div');
+    div.classList.add('mb-3');
 
-        progressCount++;
+    div.innerHTML = `
+        <input type="text" name="progress[]" class="form-control" placeholder="Masukkan progres">
+    `;
 
-        const container = document.getElementById('progress-container');
+    container.appendChild(div);
 
-        const div = document.createElement('div');
-        div.classList.add('progress-item', 'mb-3');
+});
 
-        div.innerHTML = `
-            <label class="form-label fw-semibold">
-                Progres ${progressCount}
-            </label>
-            <input type="text"
-                   name="${progressNames[progressCount]}"
-                   class="form-control"
-                   placeholder="Masukkan nama progres">
-        `;
-
-        container.appendChild(div);
-    });
 </script>
 
 @endsection

@@ -13,10 +13,56 @@
                 </div>
             </div>
 
+            @if($order->bukti_transfer)
+                <div class="mt-4">
+                    <div class="d-flex align-items-center border rounded p-2">
+                        <div class="fw-semibold me-4">
+                            Bukti Transfer
+                        </div>
+                        <div class="d-flex gap-2 ms-auto">
+                            <a href="{{ asset('storage/'.$order->bukti_transfer) }}"
+                            download
+                            class="btn btn-success btn-sm">
+                            ⬇ Download
+                            </a>
+                            <button
+                                class="btn btn-primary btn-sm"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modalBuktiTransfer">
+                                🔍 Lihat
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
+            @if($order->bukti_transfer)
+                <div class="modal fade" id="modalBuktiTransfer" tabindex="-1">
+                    <div class="modal-dialog modal-dialog-centered modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Bukti Transfer</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body text-center">
+                                <img src="{{ asset('storage/'.$order->bukti_transfer) }}" class="img-fluid rounded">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
             <span class="badge bg-primary fs-6">
                 {{ $order->nama_status }}
             </span>
         </div>
+
+        @if($order->note)
+                <div class="mt-4">
+                    <strong>{{ $order->note->category_note }}</strong><br>
+                    {{ $order->note->catatan }}
+                </div>
+            @endif
     </div>
 
     <div class="row g-4">
@@ -73,7 +119,14 @@
                     <tbody>
                         @foreach($order->orderItems as $item)
                         <tr>
-                            <td>{{ $item->nama_produk }}</td>
+                            <td class="fw-semibold">
+                                {{ $item->nama_produk }}
+                                @if($item->catatan_produk)
+                                    <div class="text-muted small">
+                                        <strong>Catatan Produk:</strong> {{ $item->catatan_produk }}
+                                    </div>
+                                @endif
+                            </td>
                             <td>{{ $item->ukuran ?? '-' }}</td>
                             <td>Rp {{ number_format($item->harga,0,',','.') }}</td>
                             <td>{{ $item->qty }}</td>

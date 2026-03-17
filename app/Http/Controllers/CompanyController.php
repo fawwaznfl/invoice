@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Company;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\Request;
 
 class CompanyController extends Controller
@@ -38,9 +39,23 @@ class CompanyController extends Controller
             'nama' => 'required',
             'alamat' => 'required',
             'email' => 'required|email|unique:companies,email',
+            'logo' => 'nullable|image|mimes:jpg,jpeg,png|max:2048'
         ]);
 
-        Company::create($request->all());
+        $logo = null;
+
+        if ($request->hasFile('logo')) {
+            $logo = $request->file('logo')->store('company_logo', 'public');
+        }
+
+        $company = Company::create([
+            'nama' => $request->nama,
+            'alamat' => $request->alamat,
+            'telepon' => $request->telepon,
+            'email' => $request->email,
+            'website' => $request->website,
+            'logo' => $logo
+        ]);
 
         return redirect()->route('companies.index')
             ->with('success', 'Company berhasil ditambahkan');
@@ -57,9 +72,30 @@ class CompanyController extends Controller
             'nama' => 'required',
             'alamat' => 'required',
             'email' => 'required|email|unique:companies,email,' . $company->id,
+            'logo' => 'nullable|image|mimes:jpg,jpeg,png|max:2048'
         ]);
 
-        $company->update($request->all());
+        $data = $request->only([
+            'nama',
+            'alamat',
+            'telepon',
+            'email',
+            'website'
+        ]);
+
+        // cek jika upload logo baru
+        if ($request->hasFile('logo')) {
+
+            // hapus logo lama
+            if ($company->logo) {
+                Storage::disk('public')->delete($company->logo);
+            }
+
+            // simpan logo baru
+            $data['logo'] = $request->file('logo')->store('company_logo', 'public');
+        }
+
+        $company->update($data);
 
         return redirect()->route('companies.index')
             ->with('success', 'Company berhasil diupdate');
@@ -71,5 +107,50 @@ class CompanyController extends Controller
 
         return redirect()->route('companies.index')
             ->with('success', 'Company berhasil dihapus');
+    }
+
+    public function profile()
+    {
+        $user = auth()->user();
+
+        $company = Company::where('id', $user->company_id)->firstOrFail();
+
+        return view('companies.profile', compact('company'));
+    }
+
+    public function updateProfile(Request $request)
+    {
+        $user = auth()->user();
+
+        $company = Company::findOrFail($user->company_id);
+
+        $request->validate([
+            'nama' => 'required',
+            'alamat' => 'required',
+            'email' => 'required|email|unique:companies,email,' . $company->id,
+            'logo' => 'nullable|image|mimes:jpg,jpeg,png|max:2048'
+        ]);
+
+        $data = $request->only([
+            'nama',
+            'alamat',
+            'telepon',
+            'email',
+            'website'
+        ]);
+
+        if ($request->hasFile('logo')) {
+
+            if ($company->logo) {
+                Storage::disk('public')->delete($company->logo);
+            }
+
+            $data['logo'] = $request->file('logo')->store('company_logo','public');
+        }
+
+        $company->update($data);
+
+        return redirect()->route('company.profile')
+            ->with('success','Company profile berhasil diupdate');
     }
 }

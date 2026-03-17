@@ -63,12 +63,25 @@
                                 </div>
                             </div>
 
-                            <a href="{{ route('orders.show', $order->id) }}"
-                            class="btn btn-sm btn-outline-primary mt-2 w-100">
-                            Detail
-                            </a>
+                            <div class="d-flex gap-2 mt-2">
+                                <a href="{{ route('orders.show', $order->id) }}"
+                                class="btn btn-sm btn-outline-primary w-100">
+                                    Detail
+                                </a>
 
-                            
+                                <form action="{{ route('orders.destroy', $order->id) }}"
+                                    method="POST"
+                                    class="form-delete">
+
+                                    @csrf
+                                    @method('DELETE')
+
+                                    <button type="button"
+                                            class="btn btn-sm btn-danger btn-delete">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
 
                             @php
                                 $isLastColumn = $loop->parent->last;
