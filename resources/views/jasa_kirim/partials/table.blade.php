@@ -14,18 +14,9 @@
 
                 <tr>
 
-                    <td>
-                        {{ $jasaKirims->firstItem() + $index }}
-                    </td>
-
-                    <td>
-                        {{ $jasa->company->nama ?? '-' }}
-                    </td>
-
-                    <td>
-                        {{ $jasa->nama_jasa_kirim }}
-                    </td>
-
+                    <td>{{ $jasaKirims->firstItem() + $index }}</td>
+                    <td>{{ $jasa->company->nama ?? '-' }}</td>
+                    <td>{{ $jasa->nama_jasa_kirim }}</td>
                     <td>
                         <div class="d-flex gap-2">
 
@@ -33,28 +24,22 @@
                                class="btn btn-sm btn-primary">
                                 <i class="bi bi-pencil"></i>
                             </a>
-
                             <form action="{{ route('jasa-kirim.destroy', $jasa->id) }}"
                                   method="POST"
                                   class="form-delete">
 
                                 @csrf
                                 @method('DELETE')
-
                                 <button type="button"
                                         class="btn btn-sm btn-danger btn-delete">
                                     <i class="bi bi-trash"></i>
                                 </button>
-
                             </form>
-
                         </div>
                     </td>
-
                 </tr>
 
             @empty
-
                 <tr>
                     <td colspan="4" class="text-center text-muted">
                         Tidak ada data jasa kirim

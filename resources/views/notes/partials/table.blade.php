@@ -13,28 +13,14 @@
         <tbody>
             @forelse($notes as $index => $note)
                 <tr>
-
-                    {{-- NOMOR --}}
                     <td>{{ $notes->firstItem() + $index }}</td>
-
-                    {{-- CATEGORY --}}
                     <td>
                         <span class="badge bg-primary">
                             {{ $note->category_note }}
                         </span>
                     </td>
-
-                    {{-- CATATAN --}}
-                    <td>
-                        {{ \Illuminate\Support\Str::limit($note->catatan, 80) }}
-                    </td>
-
-                    {{-- COMPANY --}}
-                    <td>
-                        {{ $note->company->nama ?? '-' }}
-                    </td>
-
-                    {{-- ACTION --}}
+                    <td>{{ \Illuminate\Support\Str::limit($note->catatan, 80) }}</td>
+                    <td>{{ $note->company->nama ?? '-' }}</td>
                     <td>
                         <div class="d-flex gap-2">
 
@@ -54,12 +40,9 @@
                                         class="btn btn-sm btn-danger btn-delete">
                                     <i class="bi bi-trash"></i>
                                 </button>
-
                             </form>
-
                         </div>
                     </td>
-
                 </tr>
 
             @empty

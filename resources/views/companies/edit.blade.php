@@ -80,7 +80,6 @@
                         </div>
                     @endif
 
-                    {{-- INPUT LOGO BARU --}}
                     <input type="file"
                         name="logo"
                         class="form-control">

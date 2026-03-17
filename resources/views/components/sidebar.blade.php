@@ -131,49 +131,49 @@
 
                         {{-- INVOICE --}}
                         @if($user->dashboard_type === 'admin')
-<li class="nav-item">
+                        <li class="nav-item">
 
-    <a class="nav-link d-flex justify-content-between align-items-center"
-       data-bs-toggle="collapse"
-       href="#invoiceMenu"
-       role="button"
-       aria-expanded="false">
+                            <a class="nav-link d-flex justify-content-between align-items-center"
+                            data-bs-toggle="collapse"
+                            href="#invoiceMenu"
+                            role="button"
+                            aria-expanded="false">
 
-        <span>
-            <i class="bi bi-receipt me-2"></i>
-            Invoice
-        </span>
+                                <span>
+                                    <i class="bi bi-receipt me-2"></i>
+                                    Invoice
+                                </span>
 
-        <i class="bi bi-chevron-down"></i>
+                                <i class="bi bi-chevron-down"></i>
 
-    </a>
+                            </a>
 
-    <div class="collapse {{ request()->routeIs('orders.invoice.*') || request()->routeIs('notes.*') ? 'show' : '' }}" id="invoiceMenu">
+                            <div class="collapse {{ request()->routeIs('orders.invoice.*') || request()->routeIs('notes.*') ? 'show' : '' }}" id="invoiceMenu">
 
-        <ul class="nav flex-column ms-4 mt-2">
+                                <ul class="nav flex-column ms-4 mt-2">
 
-            {{-- MENU INVOICE --}}
-            <li class="nav-item">
-                <a href="{{ route('orders.invoice.index') }}"
-                   class="nav-link {{ request()->routeIs('orders.invoice.*') ? 'active' : '' }}">
-                   Invoice
-                </a>
-            </li>
+                                    {{-- MENU INVOICE --}}
+                                    <li class="nav-item">
+                                        <a href="{{ route('orders.invoice.index') }}"
+                                        class="nav-link {{ request()->routeIs('orders.invoice.*') ? 'active' : '' }}">
+                                        Invoice
+                                        </a>
+                                    </li>
 
-            {{-- MENU NOTES --}}
-            <li class="nav-item">
-                <a href="{{ route('notes.index') }}"
-                   class="nav-link {{ request()->routeIs('notes.*') ? 'active' : '' }}">
-                   Notes
-                </a>
-            </li>
+                                    {{-- MENU NOTES --}}
+                                    <li class="nav-item">
+                                        <a href="{{ route('notes.index') }}"
+                                        class="nav-link {{ request()->routeIs('notes.*') ? 'active' : '' }}">
+                                        Notes
+                                        </a>
+                                    </li>
 
-        </ul>
+                                </ul>
 
-    </div>
+                            </div>
 
-</li>
-@endif
+                        </li>
+                        @endif
                     </ul>
                 </div>
             </li>
